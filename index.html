@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>在线问诊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ============================================================
+   ★ 接口配置区 — 修改这里的URL即可
+   ============================================================ */
+/* 接口地址通过 JS CONFIG 对象配置，见下方 <script> */
+
+/* ============================================================
+   全局重置 & 变量
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --brand:       #1a7f5a;
+  --brand-light: #e8f5f0;
+  --brand-mid:   #3aaa80;
+  --brand-dark:  #0f5c40;
+  --accent:      #f0a500;
+  --bg:          #f7f8f6;
+  --surface:     #ffffff;
+  --border:      #e4e8e3;
+  --text-1:      #1a1e1a;
+  --text-2:      #5a6358;
+  --text-3:      #9aa898;
+  --danger:      #d63c3c;
+  --warn-bg:     #fff8ec;
+  --warn-border: #f5d9a0;
+  --warn-text:   #7a5200;
+  --radius-sm:   8px;
+  --radius-md:   14px;
+  --radius-lg:   20px;
+  --shadow-sm:   0 1px 4px rgba(0,0,0,.06);
+  --shadow-md:   0 4px 20px rgba(0,0,0,.10);
+  --font-display: 'Noto Serif SC', serif;
+  --font-body:    'DM Sans', sans-serif;
+  --transition:  all .22s cubic-bezier(.4,0,.2,1);
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  font-family: var(--font-body);
+  color: var(--text-1);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   页面包装
+   ============================================================ */
+.page { display: none; min-height: 100vh; flex-direction: column; animation: fadeUp .3s ease both; }
+.page.active { display: flex; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+/* ============================================================
+   顶部 Header
+   ============================================================ */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: sticky; top: 0; z-index: 50;
+}
+.header-logo {
+  width: 34px; height: 34px;
+  background: var(--brand);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.header-logo svg { width: 18px; height: 18px; }
+.header-info { flex: 1; }
+.header-title { font-size: 15px; font-weight: 500; color: var(--text-1); letter-spacing: .01em; }
+.header-sub { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.header-badge {
+  font-size: 11px; padding: 3px 9px;
+  border-radius: 20px; font-weight: 500;
+  background: var(--brand-light); color: var(--brand-dark);
+}
+
+/* ============================================================
+   通用卡片 & 容器
+   ============================================================ */
+.content { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.card-label {
+  font-size: 11px; font-weight: 500; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3);
+  margin-bottom: 10px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 18px; font-weight: 600;
+  color: var(--text-1); margin-bottom: 4px;
+}
+.section-sub { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+
+/* ============================================================
+   表单元素
+   ============================================================ */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label {
+  font-size: 13px; font-weight: 500; color: var(--text-2);
+  display: flex; align-items: center; gap: 4px;
+}
+.field label .req { color: var(--danger); font-size: 14px; line-height: 1; }
+.field input, .field textarea, .field select {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: var(--font-body);
+  color: var(--text-1);
+  background: var(--surface);
+  outline: none;
+  transition: var(--transition);
+  -webkit-appearance: none;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(26,127,90,.12);
+}
+.field input::placeholder, .field textarea::placeholder { color: var(--text-3); }
+.field textarea { resize: none; min-height: 90px; line-height: 1.7; }
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239aa898' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+/* 标签选择 */
+.tag-group { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 2px; }
+.tag-opt {
+  padding: 6px 13px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  font-size: 13px; color: var(--text-2);
+  cursor: pointer; transition: var(--transition);
+  background: var(--surface); user-select: none;
+}
+.tag-opt:hover { border-color: var(--brand-mid); color: var(--brand); }
+.tag-opt.on { background: var(--brand-light); border-color: var(--brand); color: var(--brand-dark); font-weight: 500; }
+
+/* 评分滑块 */
+.slider-wrap { display: flex; flex-direction: column; gap: 6px; }
+.slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); }
+.slider-val { text-align: center; font-size: 22px; font-weight: 300; color: var(--brand); margin: 2px 0; }
+input[type=range] {
+  width: 100%; height: 4px; -webkit-appearance: none;
+  border-radius: 4px; outline: none; cursor: pointer;
+  background: linear-gradient(to right, var(--brand) 0%, var(--brand) var(--val,40%), var(--border) var(--val,40%), var(--border) 100%);
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px;
+  border-radius: 50%; background: var(--brand);
+  border: 3px solid white; box-shadow: 0 1px 6px rgba(0,0,0,.2);
+}
+
+/* ============================================================
+   提交按钮
+   ============================================================ */
+.btn-primary {
+  width: 100%; padding: 14px;
+  background: var(--brand);
+  color: white; border: none;
+  border-radius: var(--radius-md);
+  font-size: 15px; font-weight: 500;
+  font-family: var(--font-body);
+  cursor: pointer; transition: var(--transition);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  letter-spacing: .02em;
+}
+.btn-primary:active { transform: scale(.98); background: var(--brand-dark); }
+.btn-primary:disabled { background: var(--text-3); cursor: not-allowed; }
+.btn-outline {
+  width: 100%; padding: 13px;
+  background: var(--surface);
+  color: var(--brand); border: 1.5px solid var(--brand);
+  border-radius: var(--radius-md);
+  font-size: 15px; font-weight: 500;
+  font-family: var(--font-body);
+  cursor: pointer; transition: var(--transition);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-outline:active { background: var(--brand-light); }
+
+/* ============================================================
+   底部固定操作区
+   ============================================================ */
+.bottom-action {
+  position: sticky; bottom: 0; z-index: 40;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.bottom-hint { font-size: 11px; color: var(--text-3); text-align: center; margin-top: 8px; }
+
+/* ============================================================
+   PAGE 2 — 等待审核
+   ============================================================ */
+.waiting-body {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; padding: 32px 20px 20px; gap: 0;
+}
+.pulse-anim {
+  position: relative; width: 88px; height: 88px; margin-bottom: 24px;
+}
+.pulse-anim::before, .pulse-anim::after {
+  content: ''; position: absolute; inset: 0;
+  border-radius: 50%; background: var(--brand-light);
+  animation: ripple 2s ease-out infinite;
+}
+.pulse-anim::after { animation-delay: .7s; }
+.pulse-inner {
+  position: absolute; inset: 12px;
+  border-radius: 50%; background: var(--brand);
+  display: flex; align-items: center; justify-content: center;
+}
+.pulse-inner svg { width: 28px; height: 28px; }
+@keyframes ripple {
+  0%   { transform: scale(1); opacity: .6; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+.waiting-title { font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--text-1); text-align: center; margin-bottom: 8px; }
+.waiting-sub { font-size: 13px; color: var(--text-2); text-align: center; line-height: 1.7; margin-bottom: 28px; }
+
+/* 步骤条 */
+.steps { width: 100%; display: flex; flex-direction: column; gap: 0; }
+.step {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0; position: relative;
+}
+.step:not(:last-child)::after {
+  content: ''; position: absolute;
+  left: 15px; top: 40px; bottom: 0; width: 1.5px;
+  background: var(--border);
+}
+.step.done::after { background: var(--brand-light); }
+.step-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; position: relative; z-index: 1;
+  font-size: 12px; font-weight: 600;
+  background: var(--bg); border: 1.5px solid var(--border); color: var(--text-3);
+  transition: var(--transition);
+}
+.step.done .step-icon { background: var(--brand-light); border-color: var(--brand); color: var(--brand); }
+.step.active .step-icon { background: var(--brand); border-color: var(--brand); color: white; animation: stepPulse 1.5s ease-in-out infinite; }
+@keyframes stepPulse { 0%,100%{box-shadow:0 0 0 0 rgba(26,127,90,.4)} 50%{box-shadow:0 0 0 6px rgba(26,127,90,0)} }
+.step-text { padding-top: 5px; }
+.step-name { font-size: 14px; font-weight: 500; color: var(--text-1); }
+.step.pending .step-name { color: var(--text-3); }
+.step-desc { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.step.done .step-desc, .step.active .step-desc { color: var(--text-2); }
+
+/* 进度条 */
+.prog-wrap {
+  width: 100%; margin: 24px 0 8px;
+  background: var(--border); border-radius: 4px; height: 4px; overflow: hidden;
+}
+.prog-bar {
+  height: 4px; border-radius: 4px; background: var(--brand);
+  width: 0%; transition: width .5s ease;
+}
+.prog-label { font-size: 11px; color: var(--text-3); text-align: center; }
+
+/* ============================================================
+   PAGE 3 — 报告页
+   ============================================================ */
+.done-banner {
+  background: var(--brand);
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 12px;
+}
+.done-banner-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.done-banner-icon svg { width: 18px; height: 18px; }
+.done-banner-title { font-size: 15px; font-weight: 500; color: white; }
+.done-banner-sub { font-size: 12px; color: rgba(255,255,255,.75); margin-top: 2px; }
+
+.report-section-title {
+  font-size: 11px; font-weight: 500; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--text-3);
+  margin-bottom: 10px; padding-left: 2px;
+}
+.report-table { width: 100%; border-collapse: collapse; }
+.report-table tr { border-bottom: 1px solid var(--border); }
+.report-table tr:last-child { border-bottom: none; }
+.report-table td { padding: 9px 0; vertical-align: top; font-size: 13px; }
+.report-table .r-key { color: var(--text-2); width: 80px; flex-shrink: 0; padding-right: 8px; }
+.report-table .r-val { color: var(--text-1); line-height: 1.6; }
+
+/* 标签 */
+.badge {
+  display: inline-block; padding: 2px 9px;
+  border-radius: 20px; font-size: 11px; font-weight: 500;
+}
+.badge-green { background: #e8f5f0; color: #0f5c40; }
+.badge-amber { background: #fff3d6; color: #7a5200; }
+.badge-red   { background: #fdeaea; color: #9a2020; }
+
+/* 医生建议卡 */
+.advice-card {
+  background: var(--brand-light);
+  border: 1px solid rgba(26,127,90,.2);
+  border-left: 3px solid var(--brand);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.advice-card .advice-title { font-size: 12px; font-weight: 500; color: var(--brand-dark); margin-bottom: 6px; }
+.advice-card .advice-body { font-size: 13px; color: var(--brand-dark); line-height: 1.8; }
+
+/* 注意事项 */
+.warn-card {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.warn-icon { font-size: 14px; flex-shrink: 0; line-height: 1.6; }
+.warn-text { font-size: 12px; color: var(--warn-text); line-height: 1.7; }
+
+/* 分割线 */
+.divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ============================================================
+   二维码弹层
+   ============================================================ */
+.overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.5); backdrop-filter: blur(3px);
+  align-items: flex-end; justify-content: center;
+  animation: fadeIn .2s ease;
+}
+.overlay.show { display: flex; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.sheet {
+  background: var(--surface);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  width: 100%; max-width: 480px;
+  animation: slideUp .28s cubic-bezier(.4,0,.2,1);
+  text-align: center;
+}
+@keyframes slideUp { from{transform:translateY(80px);opacity:0} to{transform:translateY(0);opacity:1} }
+.sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 18px; }
+.sheet-title { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--text-1); margin-bottom: 4px; }
+.sheet-sub { font-size: 13px; color: var(--text-2); margin-bottom: 20px; }
+.qr-frame {
+  width: 160px; height: 160px; margin: 0 auto 14px;
+  border: 1.5px solid var(--border); border-radius: var(--radius-md);
+  background: white; display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.qr-frame img { width: 100%; height: 100%; object-fit: contain; display: none; }
+.qr-placeholder {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--text-3); font-size: 11px;
+}
+.qr-placeholder svg { width: 48px; height: 48px; opacity: .3; }
+.sheet-doctor {
+  font-size: 12px; color: var(--text-2); margin-bottom: 20px; line-height: 1.6;
+}
+.sheet-close { margin-top: 8px; }
+
+/* ============================================================
+   加载态 & 错误态
+   ============================================================ */
+.loading-dot {
+  display: inline-block; width: 6px; height: 6px;
+  border-radius: 50%; background: currentColor; margin: 0 2px;
+  animation: blink 1.2s infinite;
+}
+.loading-dot:nth-child(2) { animation-delay: .2s; }
+.loading-dot:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+
+.toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  background: var(--text-1); color: white;
+  padding: 9px 18px; border-radius: 20px;
+  font-size: 13px; z-index: 200;
+  animation: toastIn .25s ease;
+  white-space: nowrap;
+}
+@keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(8px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+/* ============================================================
+   工具
+   ============================================================ */
+.mt8  { margin-top: 8px; }
+.mt12 { margin-top: 12px; }
+.mt16 { margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     PAGE 1：问卷填写
+     ============================================================ -->
+<div class="page active" id="page-form">
+  <div class="header">
+    <div class="header-logo">
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 2a5 5 0 1 0 0 10A5 5 0 0 0 9 2z" fill="white" opacity=".9"/>
+        <path d="M9 6v4M7 8h4" stroke="#1a7f5a" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M3 15c0-2.2 2.7-4 6-4s6 1.8 6 4" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+      </svg>
+    </div>
+    <div class="header-info">
+      <div class="header-title">在线问诊</div>
+      <div class="header-sub">请如实填写，保障问诊准确性</div>
+    </div>
+    <div class="header-badge">问卷填写</div>
+  </div>
+
+  <div class="content">
+    <!-- 提示卡 -->
+    <div class="card" style="border-left: 3px solid var(--brand); padding: 12px 14px;">
+      <div style="font-size:13px;color:var(--brand-dark);line-height:1.7;">
+        填写完成后，AI将根据您的信息生成初步报告，由医生审核后发放给您，请耐心等待。
+      </div>
+    </div>
+
+    <!-- 基本信息 -->
+    <div class="card">
+      <div class="card-label">基本信息</div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="field">
+          <label>姓名 <span class="req">*</span></label>
+          <input id="f-name" type="text" placeholder="请输入真实姓名" maxlength="20"/>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field">
+            <label>性别 <span class="req">*</span></label>
+            <select id="f-gender">
+              <option value="">请选择</option>
+              <option value="male">男</option>
+              <option value="female">女</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>年龄 <span class="req">*</span></label>
+            <input id="f-age" type="number" placeholder="岁" min="1" max="120"/>
+          </div>
+        </div>
+        <div class="field">
+          <label>联系方式（手机号）</label>
+          <input id="f-phone" type="tel" placeholder="用于接收报告通知" maxlength="11"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- 症状描述 -->
+    <div class="card">
+      <div class="card-label">症状描述</div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="field">
+          <label>主要症状 <span class="req">*</span></label>
+          <textarea id="f-symptoms" placeholder="请详细描述您的不适症状，如：头痛、发热、咳嗽等，持续时间，发作规律..."></textarea>
+        </div>
+        <div class="field">
+          <label>症状持续时间</label>
+          <div class="tag-group" id="tg-duration">
+            <span class="tag-opt" data-val="1天以内">1天以内</span>
+            <span class="tag-opt" data-val="2-3天">2-3天</span>
+            <span class="tag-opt" data-val="4-7天">4-7天</span>
+            <span class="tag-opt" data-val="1-2周">1-2周</span>
+            <span class="tag-opt" data-val="超过2周">超过2周</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>症状严重程度</label>
+          <div class="slider-wrap">
+            <div class="slider-val" id="pain-val">4</div>
+            <input type="range" id="f-pain" min="0" max="10" value="4" step="1"
+              oninput="updateSlider(this)"/>
+            <div class="slider-labels"><span>无不适 (0)</span><span>难以忍受 (10)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 病史信息 -->
+    <div class="card">
+      <div class="card-label">病史信息</div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="field">
+          <label>既往病史</label>
+          <div class="tag-group" id="tg-history">
+            <span class="tag-opt" data-val="无">无</span>
+            <span class="tag-opt" data-val="高血压">高血压</span>
+            <span class="tag-opt" data-val="糖尿病">糖尿病</span>
+            <span class="tag-opt" data-val="心脏病">心脏病</span>
+            <span class="tag-opt" data-val="哮喘">哮喘</span>
+            <span class="tag-opt" data-val="其他">其他</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>过敏史</label>
+          <div class="tag-group" id="tg-allergy">
+            <span class="tag-opt" data-val="无">无</span>
+            <span class="tag-opt" data-val="青霉素">青霉素</span>
+            <span class="tag-opt" data-val="磺胺类">磺胺类</span>
+            <span class="tag-opt" data-val="花粉">花粉</span>
+            <span class="tag-opt" data-val="其他药物">其他药物</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>目前用药情况</label>
+          <textarea id="f-meds" style="min-height:60px;" placeholder="如无则填写"无"，如有请注明药品名称和剂量"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 补充说明 -->
+    <div class="card">
+      <div class="card-label">补充说明</div>
+      <div class="field">
+        <textarea id="f-extra" style="min-height:70px;" placeholder="其他您认为医生需要了解的情况（可不填）"></textarea>
+      </div>
+    </div>
+
+    <div style="height:8px;"></div>
+  </div>
+
+  <div class="bottom-action">
+    <button class="btn-primary" id="submit-btn" onclick="submitForm()">
+      提交问卷
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M3 8h10M9 4l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+    <div class="bottom-hint">提交后将由AI生成初步报告，经医生审核后发放</div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     PAGE 2：等待审核
+     ============================================================ -->
+<div class="page" id="page-waiting">
+  <div class="header">
+    <div class="header-logo">
+      <svg viewBox="0 0 18 18" fill="none">
+        <path d="M9 2a5 5 0 1 0 0 10A5 5 0 0 0 9 2z" fill="white" opacity=".9"/>
+        <path d="M9 6v4M7 8h4" stroke="#1a7f5a" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M3 15c0-2.2 2.7-4 6-4s6 1.8 6 4" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+      </svg>
+    </div>
+    <div class="header-info">
+      <div class="header-title">在线问诊</div>
+      <div class="header-sub" id="waiting-order-sub">订单号加载中...</div>
+    </div>
+    <div class="header-badge" style="background:#fff3d6;color:#7a5200;">审核中</div>
+  </div>
+
+  <div class="waiting-body">
+    <div class="pulse-anim">
+      <div class="pulse-inner">
+        <svg viewBox="0 0 28 28" fill="none">
+          <path d="M14 5v8l5 3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="14" cy="14" r="10" stroke="white" stroke-width="1.8"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="waiting-title">医生正在审核您的报告</div>
+    <div class="waiting-sub">
+      AI已生成初步诊断报告<br/>
+      请稍候，医生将在 <strong>15分钟</strong> 内完成审核
+    </div>
+
+    <!-- 进度条 -->
+    <div class="prog-wrap" style="width:100%;">
+      <div class="prog-bar" id="prog-bar"></div>
+    </div>
+    <div class="prog-label" id="prog-label">正在生成报告...</div>
+
+    <!-- 步骤列表 -->
+    <div class="steps mt12" style="width:100%;">
+      <div class="step done" id="step-1">
+        <div class="step-icon">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M2 7l3.5 3.5L12 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="step-text">
+          <div class="step-name">问卷提交成功</div>
+          <div class="step-desc">信息已收到，正在处理</div>
+        </div>
+      </div>
+      <div class="step active" id="step-2">
+        <div class="step-icon">
+          <span class="loading-dot"></span>
+          <span class="loading-dot"></span>
+          <span class="loading-dot"></span>
+        </div>
+        <div class="step-text">
+          <div class="step-name" id="step-2-name">AI生成报告中</div>
+          <div class="step-desc" id="step-2-desc">正在分析您的症状信息...</div>
+        </div>
+      </div>
+      <div class="step pending" id="step-3">
+        <div class="step-icon" style="font-size:12px;font-weight:600;">3</div>
+        <div class="step-text">
+          <div class="step-name">医生审核</div>
+          <div class="step-desc">等待医生确认报告内容</div>
+        </div>
+      </div>
+      <div class="step pending" id="step-4">
+        <div class="step-icon" style="font-size:12px;font-weight:600;">4</div>
+        <div class="step-text">
+          <div class="step-name">报告发放</div>
+          <div class="step-desc">审核通过后自动展示报告</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提示卡 -->
+    <div class="warn-card mt16" style="width:100%;">
+      <span class="warn-icon">💡</span>
+      <div class="warn-text">
+        请勿关闭此页面，审核完成后将自动刷新。如长时间未更新，可手动下拉刷新页面。
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     PAGE 3：报告展示
+     ============================================================ -->
+<div class="page" id="page-report">
+  <!-- 绿色通过 Banner -->
+  <div class="done-banner">
+    <div class="done-banner-icon">
+      <svg viewBox="0 0 18 18" fill="none">
+        <path d="M3 9l4.5 4.5L15 4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="done-banner-title">医生已审核完成</div>
+      <div class="done-banner-sub" id="rpt-doctor-info">审核医生加载中...</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- 诊断摘要 -->
+    <div class="card">
+      <div class="report-section-title">诊断摘要</div>
+      <table class="report-table">
+        <tr>
+          <td class="r-key">初步诊断</td>
+          <td class="r-val" id="rpt-diagnosis">—</td>
+        </tr>
+        <tr>
+          <td class="r-key">严重程度</td>
+          <td class="r-val" id="rpt-severity">—</td>
+        </tr>
+        <tr>
+          <td class="r-key">主要症状</td>
+          <td class="r-val" id="rpt-symptoms-summary">—</td>
+        </tr>
+        <tr>
+          <td class="r-key">建议用药</td>
+          <td class="r-val" id="rpt-meds">—</td>
+        </tr>
+        <tr>
+          <td class="r-key">复诊建议</td>
+          <td class="r-val" id="rpt-followup">—</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- 医生建议 -->
+    <div class="advice-card">
+      <div class="advice-title">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style="vertical-align:-1px;margin-right:4px;">
+          <path d="M6.5 1a5.5 5.5 0 1 0 0 11A5.5 5.5 0 0 0 6.5 1z" fill="#1a7f5a" opacity=".2"/>
+          <path d="M6.5 5.5v3M6.5 4h.01" stroke="#0f5c40" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        医生建议
+      </div>
+      <div class="advice-body" id="rpt-advice">加载中...</div>
+    </div>
+
+    <!-- 注意事项 -->
+    <div class="warn-card">
+      <span class="warn-icon">⚠️</span>
+      <div class="warn-text" id="rpt-warning">加载中...</div>
+    </div>
+
+    <!-- 分割线 -->
+    <div style="text-align:center;padding:4px 0;">
+      <div style="font-size:11px;color:var(--text-3);">— 报告由AI辅助生成，已经执业医师审核确认 —</div>
+    </div>
+
+    <div style="height:8px;"></div>
+  </div>
+
+  <div class="bottom-action">
+    <button class="btn-outline" onclick="showQRSheet()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.3"/>
+        <rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.3"/>
+        <rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.3"/>
+        <rect x="9" y="10" width="1.5" height="1.5" fill="currentColor"/>
+        <rect x="11.5" y="10" width="1.5" height="1.5" fill="currentColor"/>
+        <rect x="9" y="12.5" width="1.5" height="1.5" fill="currentColor"/>
+        <rect x="11.5" y="12.5" width="1.5" height="1.5" fill="currentColor"/>
+        <rect x="13.5" y="10" width="1.5" height="1.5" fill="currentColor"/>
+        <rect x="13.5" y="12.5" width="1.5" height="1.5" fill="currentColor"/>
+      </svg>
+      需要进一步诊疗？联系医生
+    </button>
+    <div class="bottom-hint">扫码添加医生微信，预约线下诊疗或深度咨询</div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     医生二维码底部弹层
+     ============================================================ -->
+<div class="overlay" id="qr-overlay" onclick="hideQRSheet(event)">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">联系主治医生</div>
+    <div class="sheet-sub" id="sheet-sub">扫码添加医生微信，预约线下诊疗</div>
+    <div class="qr-frame">
+      <!-- 二维码图片：src 由 JS 动态填入 CONFIG.qrCodeUrl -->
+      <img id="qr-img" src="" alt="医生二维码"/>
+      <!-- 未配置时展示占位 -->
+      <div class="qr-placeholder" id="qr-placeholder">
+        <svg viewBox="0 0 48 48" fill="none">
+          <rect x="4" y="4" width="16" height="16" rx="2" stroke="#ccc" stroke-width="2"/>
+          <rect x="28" y="4" width="16" height="16" rx="2" stroke="#ccc" stroke-width="2"/>
+          <rect x="4" y="28" width="16" height="16" rx="2" stroke="#ccc" stroke-width="2"/>
+          <rect x="8" y="8" width="8" height="8" rx="1" fill="#ccc"/>
+          <rect x="32" y="8" width="8" height="8" rx="1" fill="#ccc"/>
+          <rect x="8" y="32" width="8" height="8" rx="1" fill="#ccc"/>
+          <rect x="30" y="28" width="4" height="4" fill="#ccc"/>
+          <rect x="36" y="28" width="4" height="4" fill="#ccc"/>
+          <rect x="28" y="34" width="4" height="4" fill="#ccc"/>
+          <rect x="34" y="34" width="4" height="4" fill="#ccc"/>
+          <rect x="40" y="34" width="4" height="4" fill="#ccc"/>
+          <rect x="28" y="40" width="4" height="4" fill="#ccc"/>
+          <rect x="36" y="40" width="4" height="4" fill="#ccc"/>
+          <rect x="42" y="40" width="4" height="4" fill="#ccc"/>
+        </svg>
+        <span>二维码待配置</span>
+      </div>
+    </div>
+    <div class="sheet-doctor" id="sheet-doctor-info">医生信息加载中...</div>
+    <button class="btn-primary sheet-close" onclick="hideQRSheet()">关闭</button>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+/* ============================================================
+   ★★★ 接口配置区 — 只需修改这里 ★★★
+   ============================================================ */
+const CONFIG = {
+  // 提交问卷接口（POST）
+  // 请求体：{ name, gender, age, phone, symptoms, duration, pain, history, allergy, meds, extra }
+  // 返回体：{ success: true, orderId: "xxxxxx" }
+  submitUrl: 'https://your-api.com/api/consultation/submit',
+
+  // 轮询审核状态接口（GET）
+  // 请求参数：?orderId=xxxx
+  // 返回体：{ status: 'pending'|'ai_done'|'approved', report: {...} }
+  pollUrl: 'https://your-api.com/api/consultation/status',
+
+  // 轮询间隔（毫秒），建议5000~10000
+  pollInterval: 5000,
+
+  // 医生二维码图片URL（直接填图片链接即可，支持微信二维码截图）
+  qrCodeUrl: '',
+
+  // 医生信息展示
+  doctorName: '主治医生',
+  doctorTitle: '全科 · 执业医师',
+  doctorDesc: '添加微信后，发送"问诊"即可预约线下诊疗',
+};
+/* ============================================================
+   配置区结束
+   ============================================================ */
+
+
+/* ---------- 全局状态 ---------- */
+let currentOrderId = '';
+let pollTimer = null;
+let pollCount = 0;
+let progressVal = 0;
+
+
+/* ---------- 工具函数 ---------- */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('active'); window.scrollTo(0, 0); }
+}
+
+function showToast(msg, duration = 2500) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), duration);
+}
+
+function updateSlider(el) {
+  const val = el.value;
+  document.getElementById('pain-val').textContent = val;
+  el.style.setProperty('--val', (val / 10 * 100) + '%');
+}
+// 初始化滑块颜色
+updateSlider(document.getElementById('f-pain'));
+
+/* 多选标签 */
+document.querySelectorAll('.tag-group').forEach(group => {
+  const multi = group.id === 'tg-history' || group.id === 'tg-allergy';
+  group.querySelectorAll('.tag-opt').forEach(tag => {
+    tag.addEventListener('click', () => {
+      if (multi) {
+        // 选"无"则取消其他，选其他则取消"无"
+        if (tag.dataset.val === '无') {
+          group.querySelectorAll('.tag-opt').forEach(t => t.classList.remove('on'));
+        } else {
+          const noneTag = Array.from(group.querySelectorAll('.tag-opt')).find(t => t.dataset.val === '无');
+          if (noneTag) noneTag.classList.remove('on');
+        }
+        tag.classList.toggle('on');
+      } else {
+        group.querySelectorAll('.tag-opt').forEach(t => t.classList.remove('on'));
+        tag.classList.add('on');
+      }
+    });
+  });
+});
+
+function getTagValues(groupId) {
+  return Array.from(document.querySelectorAll(`#${groupId} .tag-opt.on`))
+    .map(t => t.dataset.val).join('、') || '未选择';
+}
+
+
+/* ---------- 表单验证 ---------- */
+function validateForm() {
+  const name = document.getElementById('f-name').value.trim();
+  const gender = document.getElementById('f-gender').value;
+  const age = document.getElementById('f-age').value;
+  const symptoms = document.getElementById('f-symptoms').value.trim();
+  if (!name) { showToast('请填写姓名'); return false; }
+  if (!gender) { showToast('请选择性别'); return false; }
+  if (!age || age < 1 || age > 120) { showToast('请填写正确的年龄'); return false; }
+  if (!symptoms || symptoms.length < 5) { showToast('请详细描述主要症状（至少5个字）'); return false; }
+  return true;
+}
+
+
+/* ---------- 提交问卷 ---------- */
+async function submitForm() {
+  if (!validateForm()) return;
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '提交中 <span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span>';
+
+  const payload = {
+    name:     document.getElementById('f-name').value.trim(),
+    gender:   document.getElementById('f-gender').value,
+    age:      document.getElementById('f-age').value,
+    phone:    document.getElementById('f-phone').value.trim(),
+    symptoms: document.getElementById('f-symptoms').value.trim(),
+    duration: getTagValues('tg-duration'),
+    pain:     document.getElementById('f-pain').value,
+    history:  getTagValues('tg-history'),
+    allergy:  getTagValues('tg-allergy'),
+    meds:     document.getElementById('f-meds').value.trim() || '无',
+    extra:    document.getElementById('f-extra').value.trim(),
+  };
+
+  try {
+    const res = await fetch(CONFIG.submitUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (data.success && data.orderId) {
+      currentOrderId = data.orderId;
+      document.getElementById('waiting-order-sub').textContent = `订单号：${currentOrderId}`;
+      showPage('page-waiting');
+      startProgressAnimation();
+      startPolling();
+    } else {
+      throw new Error(data.message || '提交失败，请重试');
+    }
+  } catch (err) {
+    showToast(err.message || '网络异常，请检查后重试');
+    btn.disabled = false;
+    btn.innerHTML = '提交问卷 <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+}
+
+
+/* ---------- 进度条动画 ---------- */
+function startProgressAnimation() {
+  progressVal = 0;
+  setProgress(5, '正在生成报告...');
+  let t = 0;
+  const phases = [
+    { at: 1000, val: 20, label: '分析症状信息...' },
+    { at: 3000, val: 40, label: '生成诊断建议...' },
+    { at: 6000, val: 55, label: 'AI报告生成完毕，等待医生审核...' },
+  ];
+  phases.forEach(p => {
+    setTimeout(() => setProgress(p.val, p.label), p.at);
+  });
+}
+
+function setProgress(val, label) {
+  progressVal = val;
+  document.getElementById('prog-bar').style.width = val + '%';
+  document.getElementById('prog-label').textContent = label;
+}
+
+function setStep(stepNum, state) {
+  const el = document.getElementById('step-' + stepNum);
+  if (!el) return;
+  el.className = 'step ' + state;
+  const icon = el.querySelector('.step-icon');
+  if (state === 'done') {
+    icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  } else if (state === 'active') {
+    icon.innerHTML = '<span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span>';
+  }
+}
+
+
+/* ---------- 轮询状态 ---------- */
+function startPolling() {
+  pollCount = 0;
+  pollOnce();
+}
+
+async function pollOnce() {
+  try {
+    const res = await fetch(`${CONFIG.pollUrl}?orderId=${encodeURIComponent(currentOrderId)}`);
+    const data = await res.json();
+    handlePollResult(data);
+  } catch (e) {
+    // 网络失败静默重试
+  }
+  pollCount++;
+  pollTimer = setTimeout(pollOnce, CONFIG.pollInterval);
+}
+
+function handlePollResult(data) {
+  const status = data.status;
+
+  if (status === 'ai_done') {
+    // AI生成完毕，等待医生审核
+    setProgress(60, 'AI报告已生成，医生审核中...');
+    setStep(2, 'done');
+    document.getElementById('step-2-name').textContent = 'AI报告生成完毕';
+    document.getElementById('step-2-desc').textContent = '报告已提交医生审核';
+    setStep(3, 'active');
+  }
+
+  if (status === 'approved') {
+    // 审核通过，展示报告
+    clearTimeout(pollTimer);
+    setProgress(100, '审核完成！');
+    setStep(2, 'done');
+    setStep(3, 'done');
+    setStep(4, 'done');
+    setTimeout(() => renderReport(data.report), 800);
+  }
+}
+
+
+/* ---------- 渲染报告 ---------- */
+function renderReport(report) {
+  // 诊断信息
+  document.getElementById('rpt-doctor-info').textContent =
+    `${report.doctorName || CONFIG.doctorName} · ${report.reviewTime || '刚刚审核'}`;
+
+  document.getElementById('rpt-diagnosis').textContent = report.diagnosis || '—';
+
+  // 严重程度标签
+  const sev = report.severity || '轻度';
+  const sevMap = { '轻度': 'badge-green', '中度': 'badge-amber', '重度': 'badge-red' };
+  const sevClass = sevMap[sev] || 'badge-green';
+  document.getElementById('rpt-severity').innerHTML = `<span class="badge ${sevClass}">${sev}</span>`;
+
+  document.getElementById('rpt-symptoms-summary').textContent = report.symptomsSummary || '—';
+  document.getElementById('rpt-meds').textContent = report.medications || '—';
+  document.getElementById('rpt-followup').textContent = report.followup || '如有不适请及时就医';
+  document.getElementById('rpt-advice').textContent = report.advice || '—';
+  document.getElementById('rpt-warning').textContent = report.warning || '如出现高烧（≥39°C）、呼吸困难，请立即就医。';
+
+  // 医生弹层信息
+  document.getElementById('sheet-sub').textContent = CONFIG.doctorDesc;
+  document.getElementById('sheet-doctor-info').textContent =
+    `${report.doctorName || CONFIG.doctorName}  ·  ${CONFIG.doctorTitle}`;
+
+  // 二维码
+  const qrUrl = report.qrCodeUrl || CONFIG.qrCodeUrl;
+  if (qrUrl) {
+    document.getElementById('qr-img').src = qrUrl;
+    document.getElementById('qr-img').style.display = 'block';
+    document.getElementById('qr-placeholder').style.display = 'none';
+  }
+
+  showPage('page-report');
+}
+
+
+/* ---------- 二维码弹层 ---------- */
+function showQRSheet() {
+  document.getElementById('qr-overlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function hideQRSheet(e) {
+  if (!e || e.target === document.getElementById('qr-overlay') || !e) {
+    document.getElementById('qr-overlay').classList.remove('show');
+    document.body.style.overflow = '';
+  }
+}
+
+
+/* ---------- 下拉刷新（原生感） ---------- */
+let startY = 0;
+document.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const diff = e.changedTouches[0].clientY - startY;
+  const page = document.getElementById('page-waiting');
+  if (diff > 70 && page.classList.contains('active') && window.scrollY <= 0) {
+    showToast('正在刷新状态...');
+    pollOnce();
+  }
+}, { passive: true });
+</script>
+</body>
+</html>
